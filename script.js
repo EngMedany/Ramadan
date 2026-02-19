@@ -143,8 +143,101 @@ function setupAudio() {
   });
 }
 
+// بيانات السور (من API أو محلياً للسرعة)
+const surahs = [
+  {number: 1, name: "الفاتحة", englishName: "Al-Fatihah", ayahCount: 7},
+  {number: 2, name: "البقرة", englishName: "Al-Baqarah", ayahCount: 286},
+  // أضف الباقي أو احمله من API: https://api.alquran.cloud/v1/meta [web:1]
+  // للاختصار، استخدم قائمة مختصرة أو حمل كاملة
+];
+
+async function loadQuran() {
+  try {
+    // جلب قائمة السور الكاملة (114 سورة)
+    const metaRes = await fetch('https://api.alquran.cloud/v1/meta');
+    const meta = await metaRes.json();
+    const surahList = meta.data.surahs.references;  // كل السور [web:1]
+    
+    const surahsListEl = document.querySelector('.surahs-list');
+    surahsListEl.innerHTML = '';
+    
+    // عرض كل الـ114 سورة (بدون slice)
+    surahList.forEach((surah, index) => {
+      const btn = document.createElement('button');
+      btn.className = 'surah-btn';
+      btn.textContent = `${surah.number}. ${surah.name}`;
+      btn.onclick = () => loadSurah(surah.number);
+      surahsListEl.appendChild(btn);
+    });
+    
+    // تحميل أول سورة افتراضياً
+    loadSurah(1);
+    
+    // تحسين التمرير الأفقي للقائمة الطويلة
+    surahsListEl.scrollTo({ left: 0, behavior: 'smooth' });
+  } catch (error) {
+    console.error('خطأ في تحميل القرآن:', error);
+  }
+
+  // في نهاية loadQuran()
+document.getElementById('surahSearch').addEventListener('input', (e) => {
+  const search = e.target.value.toLowerCase();
+  document.querySelectorAll('.surah-btn').forEach(btn => {
+    const text = btn.textContent.toLowerCase();
+    btn.style.display = text.includes(search) ? 'flex' : 'none';
+  });
+});
+
+}
+
+
+async function loadSurah(surahNumber) {
+  try {
+    // جلب السورة كاملة
+    const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`);
+    const data = await res.json();
+    const surah = data.data;
+    
+    // تحديث الهيدر
+    document.getElementById('surahName').textContent = surah.name;
+    document.getElementById('surahInfo').textContent = `(${surah.number}:${surah.numberOfAyahs} آية)`;
+    
+    // ملء الآيات
+    const scrollEl = document.getElementById('quranScroll');
+    scrollEl.innerHTML = '';
+    
+    surah.ayahs.forEach((ayah, index) => {
+      const ayahEl = document.createElement('div');
+      ayahEl.className = 'ayah';
+      ayahEl.innerHTML = `
+        <span class="ayah-number">${ayah.numberInSurah}</span>
+        <span>${ayah.text}</span>
+        <button onclick="playAyah(${surah.number}, ${ayah.numberInSurah})" style="margin-top:8px; padding:4px 8px; background:rgba(34,197,94,0.2); border:none; border-radius:6px; color:#bbf7d0; cursor:pointer;">🔊</button>
+      `;
+      scrollEl.appendChild(ayahEl);
+    });
+    
+    // تفعيل أول زر سورة
+    document.querySelectorAll('.surah-btn').forEach(btn => btn.classList.remove('active'));
+    event?.target?.classList.add('active');
+    
+    // تمرير سلس لأعلى
+    scrollEl.scrollTop = 0;
+  } catch (error) {
+    console.error('خطأ في تحميل السورة:', error);
+  }
+}
+
+let audioEnabled = false;
+
+
+
 
 document.addEventListener("DOMContentLoaded", () => {
   fillPrayerTable();
   setupAudio();
+  loadQuran();  // جديد
 });
+
+
+
