@@ -77,29 +77,72 @@ function setupAudio() {
   const btn = document.getElementById("playBtn");
   const greeting = document.getElementById("greetingText");
 
+  // قائمة الأغاني (حط الملفات اللي عندك في فولدر audio)
+  const playlist = [
+    "audio/ahlan-ramadan1.mp3",
+    "audio/ahlan-ramadan2.mp3",
+    "audio/ahlan-ramadan3.mp3",
+    "audio/ahlan-ramadan4.mp3",
+    "audio/ahlan-ramadan5.mp3"
+  ];
+
+  let currentIndex = 0;
   let isPlaying = false;
 
+  // تجهيز أول تراك
+  if (playlist.length > 0) {
+    audio.src = playlist[0];
+  }
+
+  // لما تخلص الأغنية الحالية شغل اللي بعدها تلقائيًا
+  audio.addEventListener("ended", () => {
+    currentIndex++;
+    if (currentIndex >= playlist.length) {
+      // خلصت كل الأغاني، نرجع لأول واحدة ونوقف
+      currentIndex = 0;
+      isPlaying = false;
+      btn.textContent = 'اضغط هنا واستمع لـ "أهلاً رمضان"';
+      greeting.textContent = "كل سنة وانت طيب، رمضان كريم 🌙";
+      return;
+    }
+
+    audio.src = playlist[currentIndex];
+    audio.play().catch((err) => {
+      console.error("Audio play error:", err);
+    });
+  });
+
   btn.addEventListener("click", () => {
-    if (!audio) return;
+    if (!playlist.length) return;
 
     if (!isPlaying) {
+      // لو أول تشغيل، تأكد إننا على أول تراك
+      if (!audio.src) {
+        currentIndex = 0;
+        audio.src = playlist[currentIndex];
+      }
+
       audio.play().then(() => {
         isPlaying = true;
-        btn.textContent = 'إيقاف الأغنية';
-        greeting.textContent = 'رمضان كريم، أهلاً بشهر الرحمة والمغفرة 🌙';
+        btn.textContent = "إيقاف قائمة الأغاني";
+        greeting.textContent = "استمع لأنشودات رمضان 💚";
       }).catch((err) => {
         console.error("Audio play error:", err);
-        greeting.textContent = 'من فضلك فعِّل الصوت من المتصفح ثم اضغط الزر مرة أخرى.';
+        greeting.textContent = "من فضلك فعِّل الصوت من المتصفح ثم اضغط الزر مرة أخرى.";
       });
     } else {
+      // إيقاف وتشغيل من جديد من أول القائمة
       audio.pause();
       audio.currentTime = 0;
       isPlaying = false;
+      currentIndex = 0;
+      audio.src = playlist[currentIndex];
       btn.textContent = 'اضغط هنا واستمع لـ "أهلاً رمضان"';
-      greeting.textContent = 'كل سنة وانت طيب، رمضان كريم 🌙';
+      greeting.textContent = "كل سنة وانت طيب، رمضان كريم 🌙";
     }
   });
 }
+
 
 document.addEventListener("DOMContentLoaded", () => {
   fillPrayerTable();
